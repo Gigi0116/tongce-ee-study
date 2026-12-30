@@ -193,7 +193,7 @@ export function App() {
             }}
           >
             <FlaskConical size={15} />
-            一鍵開啟 7 大 3D／電路互動實驗室
+            一鍵開啟 8 大 3D／電路互動實驗室
           </button>
 
           <input

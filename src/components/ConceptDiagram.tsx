@@ -22,6 +22,9 @@ import {
   svgDiodeAndRipple,
   svgBjtDiagrams,
   svgTransientAndMos,
+  svg1229ComplexMap,
+  svg1229PhasorFlow,
+  svg1229RlcTugOfWar,
 } from '../data/diagramSvgs';
 
 interface DiagramItem {
@@ -195,10 +198,36 @@ const CONCEPT_DIAGRAMS: Record<string, DiagramItem[]> = {
       svg: svgCmosCompound,
     },
   ],
+
+  // 12/29 基電 1 & 2
+  '1229b1-c1': [
+    {
+      title: '零基礎圖解：複數「地圖走步數」＋ 統測兩大神奇三角形（3-4-5 與 1-1-√2）',
+      svg: svg1229ComplexMap,
+    },
+  ],
+  '1229b1-c2': [
+    {
+      title: '零基礎圖解：交流瞬間式 ⇄ 相量極式 4 步通關流程（v1 + v2 課堂例題）',
+      svg: svg1229PhasorFlow,
+    },
+  ],
+  '1229b2-c1': [
+    {
+      title: '零基礎圖解：R/L/C 交流阻抗方向（+jXL vs −jXC）＆ RLC 拔河相量圖',
+      svg: svg1229RlcTugOfWar,
+    },
+  ],
+  '1229b2-c2': [
+    {
+      title: '零基礎圖解：RLC 串聯拔河（電感贏落後 ／ 電容贏超前 ／ 平手同相）',
+      svg: svg1229RlcTugOfWar,
+    },
+  ],
 };
 
 function scopeSvgIds(svg: string, suffix: string): string {
-  const ids = ['arr-gray', 'arr', 'hatch', 'fa-g', 'fa'];
+  const ids = ['arr-gray', 'arr', 'hatch', 'fa-g', 'fa', 'a29g', 'a29'];
   let scoped = svg;
   for (const id of ids) {
     const nextId = `${id}-${suffix}`;

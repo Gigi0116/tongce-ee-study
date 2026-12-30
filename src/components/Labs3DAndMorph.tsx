@@ -8,7 +8,8 @@ export type LabId =
   | 'world-morph'
   | 'bridge-thevenin'
   | 'cmos-studio'
-  | 'scope-sim';
+  | 'scope-sim'
+  | 'phasor-rlc';
 
 export interface LabMeta {
   id: LabId;
@@ -75,6 +76,14 @@ export const LAB_CATALOG: LabMeta[] = [
     title: '互動虛擬示波器（10×8 格 · 檔位＆探棒）',
     lessonTag: '12/21 基電1 · 第23題',
     description: '親自切換 Volts/DIV、Time/DIV 與 11:1 變壓器 / 1:10 探棒，體驗什麼時候會「爆框截頂」或「清晰滿版」！',
+  },
+  {
+    id: 'phasor-rlc',
+    emoji: '🧭',
+    shortLabel: '相量地圖＆RLC拔河',
+    title: '🧭 零數學基礎：相量地圖 ＆ RLC 拔河互動模擬器',
+    lessonTag: '12/29 基電1 & 2 · 最新正課',
+    description: '即時拖曳 R、XL、XC 看電感往上拉 (+j) 與電容往下拉 (−j) 拔河！同步顯示相量羅盤、Z/I 夾角與 v(t)/i(t) 超前落後波形。',
   },
 ];
 
@@ -2115,6 +2124,590 @@ export const ScopeSimLab: React.FC = () => {
                 ±{peakDivs.toFixed(2)}格 / {periodDivs.toFixed(2)}格
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
+/* ============================================================================
+   Lab H (phasor-rlc): 🧭 零數學基礎：相量地圖 ＆ RLC 拔河互動模擬器
+   ============================================================================ */
+export const PhasorRlcLab: React.FC = () => {
+  const [r, setR] = useState(4);
+  const [xl, setXl] = useState(5);
+  const [xc, setXc] = useState(2);
+  const [vRms, setVRms] = useState(100);
+
+  const xNet = xl - xc;
+  const zMag = Math.hypot(r, xNet);
+  const thetaRad = Math.atan2(xNet, r);
+  const thetaDeg = (thetaRad * 180) / Math.PI;
+  const iMag = vRms / zMag;
+  const iAngleDeg = -thetaDeg;
+
+  // Format helpers
+  const fmtNum = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(2));
+  const fmtDeg = (d: number) => {
+    const rounded = Math.round(d * 10) / 10;
+    if (Math.abs(rounded) < 0.05) return '0°';
+    const sign = rounded > 0 ? '+' : '−';
+    return `${sign}${Math.abs(rounded).toFixed(1).replace(/\.0$/, '')}°`;
+  };
+  const fmtDegLatex = (d: number) => {
+    const rounded = Math.round(d * 10) / 10;
+    if (Math.abs(rounded) < 0.05) return '0^\\circ';
+    const sign = rounded > 0 ? '+' : '-';
+    return `${sign}${Math.abs(rounded).toFixed(1).replace(/\.0$/, '')}^\\circ`;
+  };
+
+  const rectStr =
+    xNet === 0
+      ? `${r} + j0\\,\\Omega`
+      : xNet > 0
+      ? `${r} + j${xNet}\\,\\Omega`
+      : `${r} - j${Math.abs(xNet)}\\,\\Omega`;
+
+  const isInductive = xNet > 0;
+  const isCapacitive = xNet < 0;
+
+  let verdictTitle = '⚖️ 純電阻同相（諧振平手！）';
+  let verdictSub = '上下拉力完全抵消（XL = XC），阻抗最小 Z = R，電壓 V 與電流 I 完全同相（0°）！';
+  let verdictColor = 'var(--green)';
+  let verdictBg = 'rgba(16, 185, 129, 0.10)';
+
+  if (isInductive) {
+    verdictTitle = `⚡ 電感性落後電路（I 落後 V ${Math.abs(thetaDeg).toFixed(1).replace(/\.0$/, '')}°）`;
+    verdictSub = `往上 +jXL(${xl}Ω) 贏過往下 −jXC(${xc}Ω)！總阻抗 Z 往上翹（${fmtDeg(thetaDeg)}），代入 I = V/Z 角度相減，電流 I 變成負角（${fmtDeg(iAngleDeg)}）而落後電壓 V！`;
+    verdictColor = '#d97706';
+    verdictBg = 'rgba(245, 158, 11, 0.11)';
+  } else if (isCapacitive) {
+    verdictTitle = `🔋 電容性超前電路（I 超前 V ${Math.abs(thetaDeg).toFixed(1).replace(/\.0$/, '')}°）`;
+    verdictSub = `往下 −jXC(${xc}Ω) 贏過往上 +jXL(${xl}Ω)！總阻抗 Z 往下垂（${fmtDeg(thetaDeg)}），代入 I = V/Z 負負得正，電流 I 變成正角（${fmtDeg(iAngleDeg)}）而超前電壓 V！`;
+    verdictColor = '#0284c7';
+    verdictBg = 'rgba(14, 165, 233, 0.11)';
+  }
+
+  // Detect magic triangles for extra encouragement badge
+  let magicHint = '';
+  const absX = Math.abs(xNet);
+  if (r === absX && r > 0) {
+    magicHint = `✨ 命中神奇三角形「1–1–√2」：實部與淨虛部一樣長 → 角度必為 ±45°！`;
+  } else if ((r * 3 === absX * 4 || r * 4 === absX * 3) && absX > 0) {
+    magicHint = `✨ 命中統測必考「3–4–5 神奇三角形」：短邊 3 對 37°、長邊 4 對 53°、斜邊必為 5 的倍數！`;
+  }
+
+  // ---- Phasor Compass SVG geometry ----
+  // Origin at (76, 130), scale 9.2 px per ohm (max 12Ω -> ~110px)
+  const ox = 78;
+  const oy = 132;
+  const scale = 9.0;
+  const rxEnd = ox + r * scale;
+  const xlEnd = oy - xl * scale;
+  const xcEnd = oy + xc * scale;
+  const zxEnd = ox + r * scale;
+  const zyEnd = oy - xNet * scale;
+
+  // Current I vector mirrored to -theta with clean visual length
+  const iVecLen = Math.max(46, Math.min(110, 32 + iMag * 1.4));
+  const ixEnd = ox + iVecLen * Math.cos(-thetaRad);
+  const iyEnd = oy - iVecLen * Math.sin(-thetaRad);
+
+  // Angle arc helper from 0° to angleRad (SVG y is inverted)
+  const buildArcPath = (radius: number, targetRad: number) => {
+    if (Math.abs(targetRad) < 0.02) return '';
+    const sx = ox + radius;
+    const sy = oy;
+    const ex = ox + radius * Math.cos(targetRad);
+    const ey = oy - radius * Math.sin(targetRad);
+    const sweep = targetRad > 0 ? 0 : 1; // 0 = counter-clockwise (up in SVG), 1 = clockwise (down)
+    return `M ${sx.toFixed(1)} ${sy.toFixed(1)} A ${radius} ${radius} 0 0 ${sweep} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  };
+
+  // ---- Sine Wave SVG geometry ----
+  // Plot wt from 0 to 3*PI (540 deg) across x = 36..364
+  const wLeft = 36;
+  const wRight = 364;
+  const wSpan = wRight - wLeft;
+  const wMidY = 92;
+  const wAmpV = 52;
+  const wAmpI = 40;
+  const maxAngleRad = Math.PI * 3; // 540 deg
+
+  const buildWavePath = (phaseShiftRad: number, amp: number) => {
+    const pts: string[] = [];
+    const samples = 120;
+    for (let k = 0; k <= samples; k++) {
+      const u = k / samples;
+      const wt = u * maxAngleRad;
+      const x = wLeft + u * wSpan;
+      const y = wMidY - amp * Math.sin(wt + phaseShiftRad);
+      pts.push(`${k === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+    }
+    return pts.join(' ');
+  };
+
+  const vWavePath = buildWavePath(0, wAmpV);
+  // i(t) = Im sin(wt - theta) => phaseShiftRad = -thetaRad
+  const iWavePath = buildWavePath(-thetaRad, wAmpI);
+
+  // Peak markers: v(t) first peak at wt = pi/2 (90°); i(t) corresponding peak at wt = pi/2 + theta
+  const vPeakX = wLeft + (Math.PI / 2 / maxAngleRad) * wSpan;
+  const iPeakWt = Math.PI / 2 + thetaRad;
+  const iPeakX = wLeft + (iPeakWt / maxAngleRad) * wSpan;
+
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>🧭 零數學基礎：相量地圖 ＆ RLC 拔河互動模擬器</h3>
+      <LabGuideBox
+        steps={[
+          '先點下方 4 顆「一鍵統測經典題」按鈕，立刻體驗 3-4-5 電感贏、3-4-5 電容贏、45° 等腰與平手同相！',
+          '拖動 $+jX_L$（往上拉氣球）與 $-jX_C$（往下墜鉛球）滑桿，看左側「相量羅盤」裡總阻抗 $Z$ 怎麼翹起或下垂，電流 $I$ 怎麼反向鏡像到 $-\\theta$！',
+          '對照右側「即時 $v(t)$ vs $i(t)$ 波形」的波峰先後順序：紅線 $I$ 慢到（偏右）＝落後電路；紅線 $I$ 先到（偏左）＝超前電路！',
+        ]}
+      />
+
+      {/* 1-Click Presets */}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+        <button
+          className={`btn ${r === 4 && xl === 5 && xc === 2 ? 'btn-primary' : ''}`}
+          style={{ padding: '6px 11px', fontSize: '0.82rem' }}
+          onClick={() => {
+            setR(4);
+            setXl(5);
+            setXc(2);
+            setVRms(100);
+          }}
+        >
+          ⚡ 3-4-5 電感贏 (R=4, XL=5, XC=2)
+        </button>
+        <button
+          className={`btn ${r === 3 && xl === 2 && xc === 6 ? 'btn-primary' : ''}`}
+          style={{ padding: '6px 11px', fontSize: '0.82rem' }}
+          onClick={() => {
+            setR(3);
+            setXl(2);
+            setXc(6);
+            setVRms(100);
+          }}
+        >
+          🔋 3-4-5 電容贏 (R=3, XL=2, XC=6)
+        </button>
+        <button
+          className={`btn ${r === 4 && xl === 4 && xc === 0 ? 'btn-primary' : ''}`}
+          style={{ padding: '6px 11px', fontSize: '0.82rem' }}
+          onClick={() => {
+            setR(4);
+            setXl(4);
+            setXc(0);
+            setVRms(100);
+          }}
+        >
+          📐 45° 等腰 (R=4, XL=4, XC=0)
+        </button>
+        <button
+          className={`btn ${r === 4 && xl === 5 && xc === 5 ? 'btn-primary' : ''}`}
+          style={{ padding: '6px 11px', fontSize: '0.82rem' }}
+          onClick={() => {
+            setR(4);
+            setXl(5);
+            setXc(5);
+            setVRms(100);
+          }}
+        >
+          ⚖️ 平手同相 (R=4, XL=5, XC=5)
+        </button>
+      </div>
+
+      {/* Big Verdict Banner */}
+      <div
+        style={{
+          border: `2px solid ${verdictColor}`,
+          background: verdictBg,
+          borderRadius: 12,
+          padding: '12px 16px',
+          marginBottom: 14,
+        }}
+      >
+        <div style={{ fontSize: '1.12rem', fontWeight: 900, color: verdictColor }}>{verdictTitle}</div>
+        <div style={{ fontSize: '0.86rem', color: 'var(--text)', marginTop: 4, lineHeight: 1.55 }}>{verdictSub}</div>
+        {magicHint && (
+          <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--elec-primary)', marginTop: 5 }}>
+            {magicHint}
+          </div>
+        )}
+      </div>
+
+      {/* Visuals Row: Phasor Compass + Live v(t) vs i(t) Sine Wave */}
+      <div className="lab-grid" style={{ gridTemplateColumns: '1fr 1.15fr', marginBottom: 14 }}>
+        {/* Left SVG: Phasor Compass */}
+        <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 12, padding: 12 }}>
+          <div style={{ fontSize: '0.84rem', fontWeight: 800, marginBottom: 6, color: 'var(--text)' }}>
+            ① 相量地圖羅盤（R 往右、+jXL 往上、−jXC 往下）
+          </div>
+          <svg viewBox="0 0 320 264" width="100%">
+            <defs>
+              <marker id="prlc-arrow-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+              </marker>
+              <marker id="prlc-arrow-xl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+              </marker>
+              <marker id="prlc-arrow-xc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0ea5e9" />
+              </marker>
+              <marker id="prlc-arrow-z" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+              </marker>
+              <marker id="prlc-arrow-i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+              </marker>
+            </defs>
+
+            {/* Subtle Grid */}
+            {[40, 80, 120].map((rad) => (
+              <circle
+                key={rad}
+                cx={ox}
+                cy={oy}
+                r={rad}
+                fill="none"
+                stroke="var(--border)"
+                strokeWidth="0.8"
+                strokeDasharray="3 3"
+              />
+            ))}
+
+            {/* Axes */}
+            <line x1="20" y1={oy} x2="302" y2={oy} stroke="#94a3b8" strokeWidth="1.2" />
+            <line x1={ox} y1="16" x2={ox} y2="248" stroke="#94a3b8" strokeWidth="1.2" />
+            <text x="304" y={oy - 6} textAnchor="end" fontSize="10" fontWeight="800" fill="#64748b">
+              0° 實部 R (V基準)
+            </text>
+            <text x={ox + 6} y="22" fontSize="10" fontWeight="800" fill="#d97706">
+              +j (+90° 電感拉高)
+            </text>
+            <text x={ox + 6} y="250" fontSize="10" fontWeight="800" fill="#0284c7">
+              −j (−90° 電容拉低)
+            </text>
+
+            {/* +jXL Tug Vector (Up) */}
+            {xl > 0 && (
+              <g>
+                <line
+                  x1={ox}
+                  y1={oy}
+                  x2={ox}
+                  y2={xlEnd}
+                  stroke="#f59e0b"
+                  strokeWidth="3.2"
+                  markerEnd="url(#prlc-arrow-xl)"
+                />
+                <text x={ox - 6} y={Math.max(30, xlEnd + 6)} textAnchor="end" fontSize="10.5" fontWeight="800" fill="#d97706">
+                  +j{xl}
+                </text>
+              </g>
+            )}
+
+            {/* -jXC Tug Vector (Down) */}
+            {xc > 0 && (
+              <g>
+                <line
+                  x1={ox}
+                  y1={oy}
+                  x2={ox}
+                  y2={xcEnd}
+                  stroke="#0ea5e9"
+                  strokeWidth="3.2"
+                  markerEnd="url(#prlc-arrow-xc)"
+                />
+                <text x={ox - 6} y={Math.min(244, xcEnd + 4)} textAnchor="end" fontSize="10.5" fontWeight="800" fill="#0284c7">
+                  −j{xc}
+                </text>
+              </g>
+            )}
+
+            {/* R Vector (Right) */}
+            <line
+              x1={ox}
+              y1={oy}
+              x2={rxEnd}
+              y2={oy}
+              stroke="#475569"
+              strokeWidth="3"
+              markerEnd="url(#prlc-arrow-r)"
+            />
+            <text x={(ox + rxEnd) / 2} y={oy + (xNet >= 0 ? 15 : -8)} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#475569">
+              R={r}Ω
+            </text>
+
+            {/* Net Reactance vertical dashed helper from tip of R to tip of Z */}
+            {xNet !== 0 && (
+              <g>
+                <line
+                  x1={rxEnd}
+                  y1={oy}
+                  x2={zxEnd}
+                  y2={zyEnd}
+                  stroke={xNet > 0 ? '#f59e0b' : '#0ea5e9'}
+                  strokeWidth="2"
+                  strokeDasharray="4 3"
+                />
+                <text
+                  x={rxEnd + 6}
+                  y={(oy + zyEnd) / 2 + 4}
+                  fontSize="10"
+                  fontWeight="800"
+                  fill={xNet > 0 ? '#d97706' : '#0284c7'}
+                >
+                  {xNet > 0 ? `+j${xNet}` : `−j${Math.abs(xNet)}`}
+                </text>
+              </g>
+            )}
+
+            {/* Angle arcs for Z (+theta) and I (-theta) */}
+            {Math.abs(thetaRad) > 0.02 && (
+              <>
+                <path d={buildArcPath(28, thetaRad)} fill="none" stroke="#7c3aed" strokeWidth="2" />
+                <path d={buildArcPath(36, -thetaRad)} fill="none" stroke="#ef4444" strokeWidth="1.8" strokeDasharray="3 2" />
+              </>
+            )}
+
+            {/* Net Z Vector */}
+            <line
+              x1={ox}
+              y1={oy}
+              x2={zxEnd}
+              y2={zyEnd}
+              stroke="#7c3aed"
+              strokeWidth="3.5"
+              markerEnd="url(#prlc-arrow-z)"
+            />
+            <text
+              x={Math.min(258, zxEnd + 8)}
+              y={Math.max(36, Math.min(234, zyEnd + (xNet >= 0 ? -6 : 14)))}
+              fontSize="11.5"
+              fontWeight="900"
+              fill="#7c3aed"
+            >
+              Z = {fmtNum(zMag)}∠{fmtDeg(thetaDeg)}
+            </text>
+
+            {/* Current I Vector (mirrored to -theta with animated flow-dash!) */}
+            <line
+              x1={ox}
+              y1={oy}
+              x2={ixEnd}
+              y2={iyEnd}
+              stroke="#ef4444"
+              strokeWidth="3"
+              className="flow-dash"
+              markerEnd="url(#prlc-arrow-i)"
+            />
+            <text
+              x={Math.min(248, ixEnd + 8)}
+              y={Math.max(38, Math.min(240, iyEnd + (xNet >= 0 ? 14 : -6)))}
+              fontSize="11.5"
+              fontWeight="900"
+              fill="#dc2626"
+            >
+              I = {iMag.toFixed(1)}A∠{fmtDeg(iAngleDeg)}
+            </text>
+
+            {/* Origin dot */}
+            <circle cx={ox} cy={oy} r="4" fill="#0f172a" />
+          </svg>
+        </div>
+
+        {/* Right SVG: Live v(t) vs i(t) Phase-Shift Sine Wave */}
+        <div style={{ background: '#0b1220', border: '1px solid #1e293b', borderRadius: 12, padding: 12, color: '#e2e8f0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: 800 }}>② 即時波形對照：v(t) vs i(t) 誰先到波峰？</span>
+            <span style={{ fontSize: '0.76rem', color: '#94a3b8' }}>
+              <span style={{ color: '#38bdf8', fontWeight: 800 }}>━━ v(t)</span>
+              {'  '}
+              <span style={{ color: '#fb7185', fontWeight: 800 }}>┅┅ i(t)</span>
+            </span>
+          </div>
+
+          <svg viewBox="0 0 380 186" width="100%">
+            {/* Grid lines */}
+            {[40, 92, 144].map((gy) => (
+              <line
+                key={gy}
+                x1={wLeft}
+                y1={gy}
+                x2={wRight}
+                y2={gy}
+                stroke={gy === 92 ? '#475569' : '#1e293b'}
+                strokeWidth={gy === 92 ? 1.4 : 1}
+              />
+            ))}
+            {[0, 90, 180, 270, 360, 450, 540].map((deg) => {
+              const gx = wLeft + (deg / 540) * wSpan;
+              return (
+                <g key={deg}>
+                  <line x1={gx} y1="22" x2={gx} y2="160" stroke="#1e293b" strokeWidth="1" />
+                  <text x={gx} y="174" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                    {deg}°
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* v(t) Sine Wave */}
+            <path d={vWavePath} fill="none" stroke="#38bdf8" strokeWidth="2.8" />
+
+            {/* i(t) Shifted Sine Wave */}
+            <path d={iWavePath} fill="none" stroke="#fb7185" strokeWidth="2.6" strokeDasharray="6 4" />
+
+            {/* Peak markers and Phase-Shift Bracket */}
+            <circle cx={vPeakX} cy={wMidY - wAmpV} r="4.5" fill="#38bdf8" stroke="#fff" strokeWidth="1.2" />
+            <circle cx={iPeakX} cy={wMidY - wAmpI} r="4.5" fill="#fb7185" stroke="#fff" strokeWidth="1.2" />
+
+            <line x1={vPeakX} y1="20" x2={vPeakX} y2={wMidY - wAmpV} stroke="#38bdf8" strokeWidth="1.2" strokeDasharray="2 2" />
+            <line x1={iPeakX} y1="20" x2={iPeakX} y2={wMidY - wAmpI} stroke="#fb7185" strokeWidth="1.2" strokeDasharray="2 2" />
+
+            {/* Horizontal shift bar */}
+            {Math.abs(thetaDeg) >= 0.5 ? (
+              <g>
+                <line
+                  x1={vPeakX}
+                  y1="26"
+                  x2={iPeakX}
+                  y2="26"
+                  stroke={isInductive ? '#fbbf24' : '#38bdf8'}
+                  strokeWidth="2.4"
+                />
+                <rect
+                  x={(vPeakX + iPeakX) / 2 - 58}
+                  y="4"
+                  width="116"
+                  height="18"
+                  rx="4"
+                  fill={isInductive ? '#78350f' : '#0c4a6e'}
+                  stroke={isInductive ? '#fbbf24' : '#38bdf8'}
+                  strokeWidth="1"
+                />
+                <text
+                  x={(vPeakX + iPeakX) / 2}
+                  y="16"
+                  textAnchor="middle"
+                  fontSize="9.5"
+                  fontWeight="800"
+                  fill="#ffffff"
+                >
+                  {isInductive
+                    ? `I 慢到 ${Math.abs(thetaDeg).toFixed(1).replace(/\.0$/, '')}° (落後)`
+                    : `I 先到 ${Math.abs(thetaDeg).toFixed(1).replace(/\.0$/, '')}° (超前)`}
+                </text>
+              </g>
+            ) : (
+              <g>
+                <rect x={vPeakX - 46} y="4" width="92" height="18" rx="4" fill="#064e3b" stroke="#34d399" strokeWidth="1" />
+                <text x={vPeakX} y="16" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#a7f3d0">
+                  同時到達 (同相 0°)
+                </text>
+              </g>
+            )}
+
+            <text x="8" y="95" fontSize="9.5" fill="#94a3b8" fontWeight="700">
+              0
+            </text>
+          </svg>
+
+          <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginTop: 6, lineHeight: 1.5 }}>
+            💡 看波峰最直覺：時間軸由左往右走，<strong>越早到達波峰（在左邊）＝超前</strong>，<strong>越晚到達波峰（在右邊）＝落後</strong>！
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Row: Sliders + Formula Readout Cards */}
+      <div className="lab-grid">
+        <div>
+          <div className="slider-group">
+            <div className="slider-label">
+              <span>
+                <MathText text="電阻 $R$（往右 $0^\circ$）" />
+              </span>
+              <span className="mono">{r} Ω</span>
+            </div>
+            <input type="range" min={1} max={12} step={1} value={r} onChange={(e) => setR(Number(e.target.value))} />
+          </div>
+
+          <div className="slider-group">
+            <div className="slider-label">
+              <span style={{ color: '#d97706' }}>
+                <MathText text="電感抗 $X_L$（往上 $+j$ 拉高）" />
+              </span>
+              <span className="mono">+j{xl} Ω</span>
+            </div>
+            <input type="range" min={0} max={12} step={1} value={xl} onChange={(e) => setXl(Number(e.target.value))} />
+          </div>
+
+          <div className="slider-group">
+            <div className="slider-label">
+              <span style={{ color: '#0284c7' }}>
+                <MathText text="電容抗 $X_C$（往下 $-j$ 拉低）" />
+              </span>
+              <span className="mono">−j{xc} Ω</span>
+            </div>
+            <input type="range" min={0} max={12} step={1} value={xc} onChange={(e) => setXc(Number(e.target.value))} />
+          </div>
+
+          <div className="slider-group" style={{ marginBottom: 0 }}>
+            <div className="slider-label">
+              <span>
+                <MathText text="交流電源有效值 $V_{rms}\\angle 0^\\circ$" />
+              </span>
+              <span className="mono">{vRms} V</span>
+            </div>
+            <input type="range" min={20} max={200} step={10} value={vRms} onChange={(e) => setVRms(Number(e.target.value))} />
+          </div>
+        </div>
+
+        {/* Readout Cards */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="metric-grid">
+            <div className="metric-card">
+              <div className="metric-name">總阻抗直角式 R + j(XL − XC)</div>
+              <div className="metric-val" style={{ fontSize: '1.08rem', color: 'var(--text)' }}>
+                <MathText text={`$\\bar{Z} = ${rectStr}$`} />
+              </div>
+            </div>
+            <div className="metric-card" style={{ borderColor: 'rgba(124, 58, 237, 0.35)' }}>
+              <div className="metric-name">總阻抗極式 |Z|∠θ</div>
+              <div className="metric-val" style={{ fontSize: '1.08rem', color: '#7c3aed' }}>
+                <MathText text={`$${fmtNum(zMag)}\\angle ${fmtDegLatex(thetaDeg)}\\,\\Omega$`} />
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="metric-card"
+            style={{
+              borderColor: 'rgba(239, 68, 68, 0.35)',
+              background: 'var(--surface-2)',
+              padding: '12px 14px',
+            }}
+          >
+            <div className="metric-name" style={{ marginBottom: 4 }}>
+              交流歐姆定律：極式相除（長度相除、分子角減分母角！）
+            </div>
+            <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#dc2626' }}>
+              <MathText
+                text={`$\\bar{I} = \\frac{${vRms}\\angle 0^\\circ}{${fmtNum(zMag)}\\angle ${fmtDegLatex(thetaDeg)}} = ${iMag.toFixed(2)}\\angle ${fmtDegLatex(iAngleDeg)}\\text{ A}$`}
+              />
+            </div>
+          </div>
+
+          <div className="tip-box" style={{ margin: 0 }}>
+            <div className="tip-label">口訣秒記（考場絕不搞混！）</div>
+            <MathText
+              text={`電感 $+jX_L$ 往上、電容 $-jX_C$ 往下；誰大誰贏！$Z$ 往上（正角）→ $I$ 變負角（**落後**）；$Z$ 往下（負角）→ $I$ 變正角（**超前**）！`}
+            />
           </div>
         </div>
       </div>

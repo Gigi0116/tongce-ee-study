@@ -42,6 +42,12 @@ import {
   svgFoundSeriesSafetyAndBulb,
 } from './svg_foundations.mjs';
 
+import {
+  svg1229ComplexMap,
+  svg1229PhasorFlow,
+  svg1229RlcTugOfWar,
+} from './svg_1229.mjs';
+
 const ROOT = path.resolve('C:/Users/Gigi/.gemini/antigravity/scratch/tongce-ee-study');
 const PRINT_DIR = path.join(ROOT, 'print');
 fs.mkdirSync(PRINT_DIR, { recursive: true });
@@ -57,7 +63,23 @@ fs.mkdirSync(PRINT_DIR, { recursive: true });
  */
 export const EXTRA_READING_LIST_ITEMS = [
   {
-    order: '補齊 8',
+    order: '★ 最新 1',
+    priority: true,
+    date: '12月29日',
+    subj: '基本電學 · 第 1 堂',
+    topic: '🔥 最新正課：複數 $j$ ／直角式 ⇄ 極式／3-4-5 神奇三角形／相量加減（零數學基礎版）',
+    duration: '78分',
+  },
+  {
+    order: '★ 最新 2',
+    priority: true,
+    date: '12月29日',
+    subj: '基本電學 · 第 2 堂',
+    topic: '🔥 最新正課：R/L/C 交流阻抗（$+jX_L$ vs $-jX_C$）＆ RLC 串聯拔河超前落後',
+    duration: '77分',
+  },
+  {
+    order: '補齊 10',
     priority: false,
     date: '12月8日',
     subj: '基本電學 · 第 1 堂',
@@ -65,7 +87,7 @@ export const EXTRA_READING_LIST_ITEMS = [
     duration: '86分',
   },
   {
-    order: '補齊 9',
+    order: '補齊 11',
     priority: false,
     date: '12月8日',
     subj: '基本電學 · 第 2 堂',
@@ -75,6 +97,55 @@ export const EXTRA_READING_LIST_ITEMS = [
 ];
 
 export const EXTRA_BASIC_SECTIONS = [
+  {
+    pageClass: 'sec-basic-1229',
+    dateLabel: '12月29日',
+    subjectLabel: '基本電學 · 第 1 ＆ 2 堂',
+    chapterTitle: '🔥 最新正課：複數相量（零數學基礎地圖法）＆ RLC 交流阻抗拔河',
+    summary: '完全依照老師 12/29 黑板寫法整理！把 $j$ 當成地圖方向、只背 3-4-5 與 1-1-$\\sqrt{2}$ 兩組三角形，4 步驟打通交流相加減與 RLC 串聯超前／落後判斷！',
+    takeaways: [
+      '**把 $j$ 當轉彎方向**：沒 $j$＝往右（$0^\\circ$）、$+j$＝往上（$+90^\\circ$）、$-j$＝往下（$-90^\\circ$）；**直角式專做加減、極式專做乘除（大小乘除、角度加減）**！',
+      '**統測只考兩組神奇三角形**：`3–4–5`（短邊 3 對 **`37°`**、長邊 4 對 **`53°`**）；`1–1–√2`（兩股一樣長必為 **`45°`**）。',
+      '**一般式 ↔ 相量式進出門票**：瞬間式進相量**先除以 $\\sqrt{2}$**（變有效值），算完要回寫一般式再**乘回 $\\sqrt{2}$**！',
+      '**R/L/C 交流阻抗**：$R\\angle 0^\\circ$；電感抗 **$+jX_L = +j2\\pi f L$**（$+90^\\circ$）；電容抗 **$-jX_C = -j\\frac{1}{2\\pi f C}$**（$-90^\\circ$）。',
+      '**RLC 串聯拔河（以電壓 $V$ 為基準）**：$X_L > X_C$（電感贏）→ **落後電路（$I$ 落後 $V$）**；$X_C > X_L$（電容贏）→ **超前電路（$I$ 超前 $V$）**；$X_L = X_C$ → 純電阻同相！',
+    ],
+    concepts: [
+      {
+        title: '複數「地圖走步數」vs「直接斜飛」＆ 兩大神奇三角形（零數學基礎版）',
+        timestamp: '12/29 基電1 · 00:14:02 ～ 00:57:40',
+        intuition: '不要害怕 $\\sqrt{-1}$！直角式 $3+j4$ 只是「往右走 3 步、往上走 4 步」，極式 $5\\angle 53^\\circ$ 只是「仰角 $53^\\circ$ 直接斜飛 5 步」——到達同一點！',
+        details: [
+          '**分工鐵律**：加減用**直角式**（實部加實部、虛部加虛部）；乘除用**極式**（長度直接相乘除、角度直接相加減！）。',
+          '**怎麼秒判 $37^\\circ$ 還是 $53^\\circ$？** 看往上的高度（虛部）是長邊 4 還是短邊 3：高是長邊 4 對大角 $53^\\circ$（如 $3+j4=5\\angle 53^\\circ$）；高是短邊 3 對小角 $37^\\circ$（如 $4+j3=5\\angle 37^\\circ$）。',
+          '**課堂例題（$v_1 + v_2$）**：$100\\sqrt{2}\\sin(377t+37^\\circ) + 100\\sqrt{2}\\sin(377t+53^\\circ)$ → 除 $\\sqrt{2}$ 得 $100\\angle 37^\\circ + 100\\angle 53^\\circ$ → 拆直角 $(80+j60)+(60+j80) = 140+j140 = 140\\sqrt{2}\\angle 45^\\circ$ → 乘回 $\\sqrt{2}$ 得 **$280\\sin(377t+45^\\circ)\\text{ V}$**！',
+          '**課堂練習（$i_1 - i_2$）**：$4\\angle 0^\\circ - 3\\angle 90^\\circ = 4 - j3 = 5\\angle -37^\\circ \\Rightarrow 5\\sin(\\omega t - 37^\\circ)\\text{ A}$！',
+        ],
+        formulas: [
+          { label: '三大黃金組合（直接背！）', latex: '3+j4 = 5\\angle 53^\\circ \\quad|\\quad 4+j3 = 5\\angle 37^\\circ \\quad|\\quad 1+j1 = \\sqrt{2}\\angle 45^\\circ' },
+          { label: '極式乘除秒殺公式', latex: '(r_1\\angle\\theta_1)(r_2\\angle\\theta_2) = (r_1 r_2)\\angle(\\theta_1+\\theta_2) \\quad,\\quad \\frac{r_1\\angle\\theta_1}{r_2\\angle\\theta_2} = \\frac{r_1}{r_2}\\angle(\\theta_1-\\theta_2)' },
+        ],
+        svg: svg1229ComplexMap + '<div style="height:6px;"></div>' + svg1229PhasorFlow,
+        teacherTip: '老師現場故意寫錯考大家：極式算完 $140\\sqrt{2}\\angle 45^\\circ$ 是「有效值」，要回寫「一般式（瞬間式）」時務必乘回 $\\sqrt{2}$ 變 $280$！',
+      },
+      {
+        title: 'R、L、C 交流阻抗 ＆ RLC 串聯拔河（超前／落後 ＋ 頻率倍增暗黑陷阱）',
+        timestamp: '12/29 基電2 · 00:15:46 ～ 01:14:12',
+        intuition: '把 $+jX_L$ 想成往上拉的氣球、$-jX_C$ 想成往下墜的鉛球，兩者先拔河相減，誰贏就決定整個電路是電感性（落後）還是電容性（超前）！',
+        details: [
+          '**為什麼 $Z$ 往上（$+\\theta$），電流 $I$ 反而變負角（落後 $V$）？** 由歐姆定律 $\\bar{I} = \\frac{V\\angle 0^\\circ}{Z\\angle +\\theta} = \\frac{V}{Z}\\angle (0^\\circ - \\theta) = \\frac{V}{Z}\\angle -\\theta$！極式相除角度相減，正角一除就變負角！',
+          '**三種拔河結果（老師黑板結論）**：① $X_L > X_C \\Rightarrow \\bar{Z}=|Z|\\angle +\\theta$（電感性、**$I$ 落後 $V$**、落後電路）；② $X_L < X_C \\Rightarrow \\bar{Z}=|Z|\\angle -\\theta$（電容性、**$I$ 超前 $V$**、超前電路）；③ $X_L = X_C \\Rightarrow Z_T = R$（純電阻、同相）。',
+          '**老師警告暗黑陷阱（00:28:43）**：只有明確告知「單純 $R$ 串 $L$」才能在頻率加倍時直接把 $+j4$ 乘 2 變 $+j8$；若只給未知網路等效 $Z=3+j4$，它可能是 $X_L - X_C$ 抵消後的淨值，絕不能直接乘 2！',
+        ],
+        formulas: [
+          { label: '感抗／容抗與 RLC 串聯總阻抗', latex: 'X_L = 2\\pi f L\\;(+jX_L) \\quad,\\quad X_C = \\frac{1}{2\\pi f C}\\;(-jX_C) \\quad,\\quad \\bar{Z} = R + j(X_L - X_C)' },
+        ],
+        svg: svg1229RlcTugOfWar,
+        teacherTip: '記號口訣：電感 L 往上豎 → `+j`（落後電路）；電容 C 往下彎 → `-j`（超前電路）！',
+      },
+    ],
+    notesLines: 4,
+  },
   {
     pageClass: 'sec-basic-extra',
     dateLabel: '12月8日',
@@ -1235,6 +1306,10 @@ const fullHtml = `<!doctype html>
       @top-left { content: "12月8日 ｜ 基本電學 · 第 1 ＆ 2 堂"; }
       @top-right { content: "第一區：第 7 章直流暫態與儲能 ＆ 綜合高難題"; }
     }
+    @page p-basic-1229 {
+      @top-left { content: "12月29日 ｜ 基本電學 · 第 1 ＆ 2 堂"; }
+      @top-right { content: "第一區：🔥 最新正課 複數相量 ＆ RLC 交流阻抗拔河"; }
+    }
     @page p-cmos {
       @top-left { content: "12月23日 ｜ 電子學 · 第 2 堂（最新正課）"; }
       @top-right { content: "第二區：CMOS 數位邏輯電路"; }
@@ -1256,6 +1331,7 @@ const fullHtml = `<!doctype html>
     .page-sec-basic1 { page: p-basic1; }
     .page-sec-basic2 { page: p-basic2; }
     .sec-basic-extra { page: p-basic-extra; }
+    .sec-basic-1229 { page: p-basic-1229; }
     .page-sec-cmos { page: p-cmos; }
     .page-sec-elec { page: p-elec; }
     .page-sec-mock-basic { page: p-mock-basic; }

@@ -9,6 +9,7 @@ import {
   BridgeTheveninLab,
   CmosStudioLab,
   ScopeSimLab,
+  PhasorRlcLab,
   type LabId,
 } from './Labs3DAndMorph';
 
@@ -23,7 +24,8 @@ function resolveDefaultLab(lesson: Lesson): LabId {
     tool === 'world-morph' ||
     tool === 'bridge-thevenin' ||
     tool === 'cmos-studio' ||
-    tool === 'scope-sim'
+    tool === 'scope-sim' ||
+    tool === 'phasor-rlc'
   ) {
     return tool;
   }
@@ -32,6 +34,7 @@ function resolveDefaultLab(lesson: Lesson): LabId {
   if (tool === 'ac-rms-lab') return 'wave-3d';
   if (tool === 'bjt-zener-lab') return 'bjt-3d';
 
+  if (lesson.slug.includes('1229_basic')) return 'phasor-rlc';
   if (lesson.slug.includes('1221_basic1')) return 'bridge-thevenin';
   if (lesson.slug.includes('1222_basic2')) return 'rainbow-morph';
   if (lesson.slug.includes('1221_basic2')) return 'wave-3d';
@@ -64,10 +67,12 @@ export const InteractiveLabPanel: React.FC<{ lesson: Lesson }> = ({ lesson }) =>
         return <CmosStudioLab />;
       case 'scope-sim':
         return <ScopeSimLab />;
+      case 'phasor-rlc':
+        return <PhasorRlcLab />;
       case 'overview':
         return (
           <div className="card">
-            <h3 style={{ marginTop: 0, marginBottom: 6 }}>🧪 互動實驗室 Studio 2.0 總覽（7 大視覺化教具）</h3>
+            <h3 style={{ marginTop: 0, marginBottom: 6 }}>🧪 互動實驗室 Studio 2.0 總覽（{LAB_CATALOG.length} 大視覺化教具）</h3>
             <p style={{ marginTop: 0, marginBottom: 16, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
               不用切課程也能隨時點開任何一台 3D 或變形實驗室！每台都內建「🎯 3 步操作指南」。
             </p>
@@ -112,7 +117,7 @@ export const InteractiveLabPanel: React.FC<{ lesson: Lesson }> = ({ lesson }) =>
           className={`lab-pill overview ${activeView === 'overview' ? 'active' : ''}`}
           onClick={() => setActiveView('overview')}
         >
-          🧪 實驗室總覽 (7)
+          🧪 實驗室總覽 ({LAB_CATALOG.length})
         </button>
         {LAB_CATALOG.map((lab) => (
           <button
